@@ -1,0 +1,20 @@
+{
+  "name": "stagedrift",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Check local JS and TS imports against the Git index before they break on Linux.",
+  "license": "MIT",
+  "bin": {
+    "stagedrift": "./src/cli.cjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test tests/scan.test.cjs",
+    "demo": "node src/cli.cjs --demo"
+  },
+  "dependencies": {
+    "typescript": "5.9.3"
+  }
+}
