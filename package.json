@@ -2,7 +2,8 @@
   "name": "stagedrift",
   "version": "0.1.0",
   "private": true,
-  "description": "Check local JS and TS imports against the Git index before they break on Linux.",
+  "description": "Catch missing imports and filename case mismatches before Linux CI fails. Check staged JavaScript and TypeScript against the Git index or HEAD.",
+  "keywords": ["git","typescript","javascript","cli","nodejs","static-analysis","module-resolution","git-index","case-sensitivity","continuous-integration","developer-tools","git-hooks"],
   "license": "MIT",
   "bin": {
     "stagedrift": "./src/cli.cjs"

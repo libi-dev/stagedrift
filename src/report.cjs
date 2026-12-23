@@ -30,6 +30,7 @@ function html(r) {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>StageDrift · Import report</title>
+<meta name="description" content="Catch missing imports and filename case mismatches before Linux CI fails. Check staged JavaScript and TypeScript against the Git index or HEAD.">
 <style>
 *{box-sizing:border-box}body{background:#101721;color:#ecf3ff;margin:0;font:15px/1.48 system-ui,sans-serif}
 main{width:min(1060px,92%);margin:auto}header,nav,section{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap}

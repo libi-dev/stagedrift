@@ -1,0 +1,75 @@
+<style>
+.walking main,body:not(.walking) #walk{display:none}
+#walk{margin:0 auto;padding:28px 0 32px;width:min(980px,92%)}
+#walk header{padding:0 0 20px}
+#walk h1{font-size:clamp(29px,4vw,40px);letter-spacing:-1.4px;margin:22px 0 6px;line-height:1.2}
+#walk p{font-size:17px;color:#bbcbdf;margin:8px 0 24px}
+#walk small{font-size:14px}
+#walk .row{display:flex;align-items:center;gap:15px;flex-wrap:wrap;justify-content:space-between}
+#walk label{display:block;font-size:14px;letter-spacing:.5px;font-weight:600;color:#afc2d9;margin:0 0 10px}
+#walk .file{padding:18px 23px;background:#1b2838;border:1px solid #33465d;border-radius:12px}
+#walk .file div+div{border-top:1px solid #33465d;margin-top:15px;padding-top:15px}
+#walk code{color:#e5ecf6;font:17px/1.5 Consolas,monospace;overflow-wrap:anywhere}
+#walk .file code{font-size:clamp(15px,2vw,21px)}
+#walk mark{color:#ffd494;background:#4c382a;padding:2px 0;border-radius:4px}
+#walk mark.good,#walk #finding.ok{color:#a1f1d6;background:#153632}
+#walk #finding{padding:15px 21px;margin-top:12px;color:#ffdb9f;background:#352b26;border-radius:10px;overflow-wrap:anywhere}
+#walk #finding strong{font-size:16px}
+#walk #finding code{font-size:16px;color:inherit}
+#walk .row.bottom{margin-top:22px}
+#walk button,#replay{border:1px solid #415671;padding:10px 16px;background:#16212f;border-radius:8px;color:#def;font:600 15px system-ui;cursor:pointer}
+#walk button:hover,#replay:hover{border-color:#a1f1d6}
+#walk button#forward{background:#9dedce;border-color:#9dedce;color:#101721;margin-left:8px}
+#walk button:disabled{opacity:.5;cursor:default}
+#walk #counter{font:600 14px Consolas,monospace;padding:0;color:#9dedce}
+#replay{display:block;margin:16px auto 0}
+body.walking #replay{display:none}
+@media(max-width:680px){#walk .file{padding:15px}#walk .row{gap:8px}#walk button,#replay{font-size:14px;padding:9px 12px}}
+</style>
+<div id="walk">
+<header><strong><svg width="35" height="35" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5v14M5 13h7l6-7m-6 0h6v6" stroke="#142135" fill="none" stroke-width="2.5"/></svg>StageDrift</strong>
+<div class="row"><span id="counter"></span><button id="full">Full example report ↗</button></div></header>
+<div aria-live="polite"><h1 id="headline"></h1><p id="tip"></p></div>
+<div class="file">
+<div><label>Editor · src/App.tsx</label><code id="editor"></code></div>
+<div><label>Git index · next commit</label><code id="index"></code></div>
+</div>
+<div id="finding" class="row"><strong id="kind"></strong><code id="target"></code></div>
+<div class="row bottom"><small>Sample project · No files change on disk</small><div><button id="back">Back</button><button id="forward"></button></div></div>
+</div>
+<button id="replay">← Back to walkthrough</button>
+<script>
+(()=>{
+  const scans=/*SCANS*/;
+  const $=id=>document.getElementById(id);
+  const steps=[
+    ['One letter can break a Linux build.', 'Git tracks Navbar.tsx with a capital N. The staged import uses a lowercase n.', 'Fix in editor →'],
+    ['Saved in the editor. Still wrong in Git.', 'StageDrift checks the version going into your next commit. The import in the index still uses navbar.', 'Stage the fix →'],
+    ['Now the staged path matches.', 'The case warning for App.tsx is gone. The full report shows all four findings from the original example.', 'Start over ↺']
+  ];
+  function line(id,source) {
+    const value=source.match(/@\/ui\/\w+/)[0];
+    const [left,right]=source.split(value);
+    const mark=document.createElement('mark');
+    mark.textContent=value;
+    if (value.endsWith('Navbar')) mark.className='good';
+    $(id).replaceChildren(left,mark,right);
+  }
+  let n=0;
+  function render() {
+    const s=scans[n], [title,tip,action]=steps[n];
+    $('counter').textContent='DEMO   0'+(n+1)+' / 03';
+    $('headline').textContent=title; $('tip').textContent=tip;
+    $('forward').textContent=action; $('back').disabled=n===0;
+    line('editor',s.editor); line('index',s.index);
+    $('finding').classList.toggle('ok',!s.issue);
+    $('kind').textContent=s.issue ? 'Wrong case  ·  App.tsx, line '+s.issue.line : '✓  App.tsx imports pass';
+    $('target').textContent=s.issue ? 'Git tracks  '+s.issue.target : s.remaining+' other findings in the sample';
+  }
+  $('back').onclick=()=>{ if(n>0)n--; render(); };
+  $('forward').onclick=()=>{ n=(n+1)%3; render(); };
+  $('full').onclick=()=>{ document.body.classList.remove('walking'); $('replay').focus(); window.scrollTo(0,0); };
+  $('replay').onclick=()=>{ document.body.classList.add('walking'); $('forward').focus(); window.scrollTo(0,0); };
+  render();
+})();
+</script>

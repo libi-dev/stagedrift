@@ -1,64 +1,61 @@
 # StageDrift
 
-**Find JavaScript and TypeScript imports that work on your laptop but are missing or spelled differently in Git.** Check what you have staged, even if your editor has already fixed the working copy.
+**Catch broken JavaScript and TypeScript imports before they reach Linux CI.** StageDrift reads the files staged in Git, so it can catch a broken import even after you’ve fixed it in your editor.
 
-![An offline StageDrift report showing ignored files, a missing import, wrong casing and an untracked asset](docs/preview.png)
+[Interactive demo](docs/demo.html) · [Quick start](#quick-start) · [Sample report](docs/preview.png) · [Resolution rules](docs/guide.md) · [MIT](LICENSE)
 
-## Try the demo
+![StageDrift compares the editor and Git index. Saving Navbar fixes the editor. Staging the change clears the warning.](docs/demo.gif)
 
-Requires Node.js 20+ and Git. In an extracted source checkout, install the locked dependency once. Skip the install when using the offline package with TypeScript included.
+## The bug in one letter
+
+The file in Git is `src/ui/Navbar.tsx`. Your editor shows `@/ui/Navbar`. But the last time you ran `git add`, the import was still `@/ui/navbar`. A local build on a case-insensitive disk can pass while the next commit fails on Linux.
+
+```text
+src/App.tsx:2:17   [case] @/ui/navbar → src/ui/Navbar.tsx
+```
+
+Download [demo.html](docs/demo.html) and open it locally. Choose **Fix in editor**, then **Stage the fix**. The walkthrough uses precomputed results from the real analyzer and never opens your repository.
+
+## Quick start
+
+You need **Node.js 20+** and **Git**. Run these commands from the extracted StageDrift folder. The offline bundle already includes TypeScript, so you can skip the install there.
 
 ```sh
 npm ci --ignore-scripts
-node src/cli.cjs --demo --report example.html
+node src/cli.cjs --demo
 ```
 
-Open `example.html`. The synthetic app imports `@/ui/navbar` while Git records `src/ui/Navbar.tsx`. The report also shows a local SVG, an ignored configuration file and a missing module. The demo reads no project files.
-
-## Check a repository
+The [sample project](examples/demo.cjs) produces four findings. Try a repository of your own by replacing `../my-app` with its path.
 
 ```sh
+# Check the next commit, including partially staged files
 node src/cli.cjs ../my-app
+
+# Check the last commit and return machine-readable results
 node src/cli.cjs --head --json ../my-app
+
+# Write a searchable report to a new file
 node src/cli.cjs --report review.html ../my-app
 ```
 
-The directory defaults to the current one. The whole repository is checked. Reports are written relative to the directory you run the command from. Choose a fresh filename each time to avoid overwriting a previous report.
+## Read the findings
 
-| Finding | What to check |
-| --- | --- |
-| `case` | Compare the import to the spelling Git records for each path segment. |
-| `collision` | Two paths or directories differ only by case or Unicode normalization. |
-| `local-only` | A target exists on disk but is absent from the snapshot. Check staged deletions and untracked files. |
-| `ignored` | A local target matches an ignore rule. Check whether CI should generate it. Keep credentials out of Git. |
-| `missing` | No supported candidate matched. Look for a moved file, a custom resolver or a missing build step. |
+| Finding | What it means | Next step |
+| --- | --- | --- |
+| `case` | A tracked path has different casing or normalization. | Match each path segment to Git’s spelling. |
+| `local-only` | A file exists on disk but is absent from the snapshot. | Check untracked files and staged deletions. |
+| `ignored` | A file on disk matches an ignore rule. | Check how the build supplies it. Keep secrets out of Git. |
+| `missing` | No supported path resolved. | Check moved files, generators and custom aliases. |
+| `collision` | Two paths can collapse to the same spelling. | Give the files or directories distinct names. |
 
-Exit codes are `0` for no findings, `1` for findings and `2` for input or execution errors. The synthetic demo exits `0` on success. JSON contains the snapshot mode, counts, notes and findings with locations. HTML and JSON can expose filenames and import specifiers. Review them before sharing.
+**Exit codes** are `0` for a clear check, `1` for findings and `2` for an error. A successful `--demo` always exits `0`. The CLI scans the full snapshot. It does not execute the target project, change the index or overwrite an existing report.
 
-## How it works
+## Where it fits
 
-StageDrift reads the index by default, or the committed tree with `--head`. It reads the captured Git blobs in a batch and uses the TypeScript parser to find literal imports, re-exports, dynamic imports, `require()` and TypeScript import assignments. No build, checkout or project module execution is needed. For unmatched imports it checks directory entries and current ignore rules to explain why the target might be missing. That explanation can differ across machines. [Git index documentation](https://git-scm.com/docs/git-ls-files) and [Git object reads](https://git-scm.com/docs/git-cat-file.html)
+Run the default check before a commit, or use `--head` in a clean CI checkout. The scanner understands static import paths, common JS and TS extensions, index files, assets and simple root `paths` mappings. Keep your build and type checks for package exports, generated modules and framework-specific resolution.
 
-The checker considers explicit paths, common JS and TS extensions, directory index files, extension substitutions such as `.js` to `.ts` and asset imports with query strings. It supports simple `compilerOptions.paths` aliases in the root `tsconfig.json` or `jsconfig.json`, relative to `baseUrl` when set. [TypeScript module resolution reference](https://www.typescriptlang.org/docs/handbook/modules/reference.html)
+[Git hook example, supported syntax and limits](docs/guide.md) · [Run the tests](docs/guide.md#development)
 
-## Limits
+## Help improve resolution
 
-- This is a static path check. It cannot prove a build will succeed or validate that a module exports a given symbol. Use your actual build for that.
-- Package exports, inherited configs, wildcard-only aliases, computed imports, nested configs, bundler plugins and framework-generated modules require separate checks. A generated module can appear missing. `skipped` counts unsupported or external literal specifiers.
-- Only regular tracked files are indexed. Symlinks, submodules and paths outside the repository are outside scope. Case comparison uses NFC and lowercase. Filesystem rules vary.
-- Use a complete local Git checkout with UTF-8 sources. Limits are 2 MiB per source or config, 64 MiB total and 20,000 source and configuration entries. Resolve merge conflicts first.
-
-## Development
-
-```sh
-npm test
-node src/cli.cjs --demo --report sample.html
-python -m pip install playwright
-python tests/browser.py sample.html
-```
-
-The optional browser check uses Python 3.10+ and Chrome. The Node tests exercise temporary Git repositories and synthetic trees. For a new resolution rule, include both a matching and a missing case. No credentials or real application source are needed.
-
-## License
-
-[MIT](LICENSE). The offline distribution includes TypeScript under its own [Apache 2.0 license](https://github.com/microsoft/TypeScript/blob/main/LICENSE.txt) with the accompanying third-party notices.
+If a valid import is flagged, a tiny file tree, the import statement and the relevant alias rule make a useful reproduction. Please replace private names and credentials with examples. If StageDrift caught a bug for you, star the repository to keep it handy for your next project.

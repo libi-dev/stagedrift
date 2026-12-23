@@ -32,6 +32,22 @@ with sync_playwright() as pw:
     assert page.locator('article:visible').count()==1
     page.fill('#q','')
     assert page.locator('article:visible').count()==4
+    page.goto((root / 'docs/demo.html').as_uri())
+    page.set_viewport_size({'width':375, 'height':812})
+    assert page.evaluate('document.documentElement.scrollWidth <= 375')
+    page.set_viewport_size({'width':1024, 'height':720})
+    page.click('#forward')
+    assert '@/ui/Navbar' in page.inner_text('#editor')
+    assert '@/ui/navbar' in page.inner_text('#index')
+    assert page.inner_text('#kind').startswith('Wrong case')
+    page.click('#forward')
+    assert page.locator('#finding.ok').count() == 1
+    page.click('#back')
+    assert page.locator('#finding.ok').count() == 0
+    page.click('#full')
+    assert page.locator('article:visible').count() == 4
+    page.click('#replay')
+    assert page.is_visible('#forward')
     assert not errors, errors
     browser.close()
     print(source.name, 'passed offline browser checks')
