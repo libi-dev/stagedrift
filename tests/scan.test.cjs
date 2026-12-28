@@ -96,3 +96,45 @@ test('keeps ignored and local files out of results except for their path',t=>{
   assert.deepEqual(result.issues.map(i=>i.kind),['ignored','local-only','missing']);
   assert.doesNotMatch(JSON.stringify(result),/SECRET_CONTENT/);
 });
+test('type queries use the same path checks as runtime imports',()=>{
+  const sources = new Map([['app.ts', 'type A = import("./types").A;\ntype B = typeof import("./Extra");']]);
+  const files = new Set(['app.ts','types.d.ts','extra.ts']);
+  const result = analyze({sources,files});
+  assert.equal(result.checked,2);
+  assert.deepEqual(result.issues.map(i=>[i.kind,i.target,i.line]),[['case','extra.ts',2]]);
+});
+test('a staged deletion can break an importer that did not change',t=>{
+  const {git,write,cwd,run}=repo(t);
+  write('entry.ts','export * from "./shared";');
+  write('shared.ts','export const name="shared";');
+  git('add','entry.ts','shared.ts');
+  git('commit','-qm','base');
+  git('rm','--cached','shared.ts');
+  const result=analyze(snapshot(cwd));
+  assert.equal(result.issues[0].kind,'local-only');
+  assert.equal(result.issues[0].file,'entry.ts');
+  assert.equal(run('--head').status,0);
+  assert.equal(run().status,1);
+});
+test('a nested invocation sees the staged config and ignores an unstaged alias change',t=>{
+  const {git,write,cwd}=repo(t);
+  const sub=path.join(cwd,'source folder');
+  fs.mkdirSync(sub);
+  write('tsconfig.json','{"compilerOptions":{"paths":{"@/*":["source folder/*"]}}}');
+  write('source folder/page.ts','import "@/widget";');
+  write('source folder/Widget.ts','export {};');
+  git('add','.');
+  write('tsconfig.json','{}');
+  const r=analyze(snapshot(sub));
+  assert.equal(r.issues[0].kind,'case');
+  assert.equal(r.issues[0].target,'source folder/Widget.ts');
+});
+test('demo and invalid CLI invocations use predictable exit codes',t=>{
+  const {run}=repo(t);
+  const d=run('--demo','--json');
+  assert.equal(d.status,0);
+  assert.equal(JSON.parse(d.stdout).issues.length,4);
+  assert.equal(run('--demo','--head').status,2);
+  assert.equal(run('--report','foo.txt').status,2);
+  assert.equal(run('--unknown').status,2);
+});

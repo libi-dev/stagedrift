@@ -24,5 +24,11 @@ const states = [[before,before],[after,before],[after,after]].map(([editor,index
 if (states[0].issue?.kind!=='case' || states[1].issue?.kind!=='case' || states[2].issue)
   throw Error('The fixture no longer demonstrates a staged case mismatch.');
 const walk = read('examples/walkthrough.html').replace('/*SCANS*/',()=>JSON.stringify(states).replaceAll('<','\\u003c'));
-const document = html(analyze(initial)).replace('<body>',()=>'<body class="walking">'+walk);
-fs.writeFileSync(path.join(root,'docs/demo.html'),document+'\n<!--\n'+read('LICENSE')+'\n-->\n');
+const document = html(analyze(initial))
+  .replace('<title>StageDrift · Import report</title>', '<title>StageDrift · Check the imports Git will commit</title>'+
+    '<meta property="og:title" content="StageDrift · Catch broken imports before Linux CI">'+
+    '<meta property="og:image" content="https://libi-dev.github.io/stagedrift/social-preview.png">'+
+    '<meta name="twitter:card" content="summary_large_image">')
+  .replace('<body>',()=>'<body class="walking">'+walk);
+for (const name of ['demo.html','index.html'])
+  fs.writeFileSync(path.join(root,'docs',name),document+'\n<!--\n'+read('LICENSE')+'\n-->\n');

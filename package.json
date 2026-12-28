@@ -2,6 +2,8 @@
   "name": "stagedrift",
   "version": "0.1.0",
   "private": true,
+  "repository": "github:libi-dev/stagedrift",
+  "homepage": "https://libi-dev.github.io/stagedrift/",
   "description": "Catch missing imports and filename case mismatches before Linux CI fails. Check staged JavaScript and TypeScript against the Git index or HEAD.",
   "keywords": ["git","typescript","javascript","cli","nodejs","static-analysis","module-resolution","git-index","case-sensitivity","continuous-integration","developer-tools","git-hooks"],
   "license": "MIT",
@@ -12,6 +14,7 @@
     "node": ">=20"
   },
   "scripts": {
+    "build": "node examples/walkthrough.cjs",
     "test": "node --test tests/scan.test.cjs",
     "demo": "node src/cli.cjs --demo"
   },

@@ -11,6 +11,8 @@ function imports(file,code) {
   function walk(n) {
     let spec;
     if (ts.isImportDeclaration(n) || ts.isExportDeclaration(n)) spec = n.moduleSpecifier;
+    else if (ts.isImportTypeNode(n) && ts.isLiteralTypeNode(n.argument))
+      spec = n.argument.literal;
     else if (ts.isImportEqualsDeclaration(n) && ts.isExternalModuleReference(n.moduleReference))
       spec = n.moduleReference.expression;
     else if (ts.isCallExpression(n) && (n.expression.kind===ts.SyntaxKind.ImportKeyword ||

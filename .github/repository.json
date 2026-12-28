@@ -1,5 +1,6 @@
 {
-  "description": "Catch missing imports and filename case mismatches before Linux CI fails. Check staged JavaScript and TypeScript against the Git index or HEAD.",
+  "description": "Catch broken JavaScript and TypeScript imports before Linux CI. Check the Git index or HEAD for filename case mismatches, missing files and untracked dependencies.",
+  "homepage": "https://libi-dev.github.io/stagedrift/",
   "topics": [
     "git",
     "typescript",
@@ -12,6 +13,11 @@
     "case-sensitivity",
     "continuous-integration",
     "developer-tools",
-    "git-hooks"
+    "git-hooks",
+    "pre-commit",
+    "linter",
+    "cross-platform",
+    "code-quality",
+    "github-actions"
   ]
 }

@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>StageDrift · Import report</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>StageDrift · Check the imports Git will commit</title><meta property="og:title" content="StageDrift · Catch broken imports before Linux CI"><meta property="og:image" content="https://libi-dev.github.io/stagedrift/social-preview.png"><meta name="twitter:card" content="summary_large_image">
 <meta name="description" content="Catch missing imports and filename case mismatches before Linux CI fails. Check staged JavaScript and TypeScript against the Git index or HEAD.">
 <style>
 *{box-sizing:border-box}body{background:#101721;color:#ecf3ff;margin:0;font:15px/1.48 system-ui,sans-serif}
@@ -20,6 +20,8 @@ footer{padding:18px 0 35px} @media(max-width:640px){article{grid-template-column
 .walking main,body:not(.walking) #walk{display:none}
 #walk{margin:0 auto;padding:28px 0 32px;width:min(980px,92%)}
 #walk header{padding:0 0 20px}
+#walk .links{margin-top:24px;border-top:1px solid #2e3a4b;padding-top:16px;display:flex;flex-wrap:wrap;gap:12px 23px}
+#walk a{color:#9dedce;font-weight:600;font-size:14px;text-underline-offset:4px}
 #walk h1{font-size:clamp(29px,4vw,40px);letter-spacing:-1.4px;margin:22px 0 6px;line-height:1.2}
 #walk p{font-size:17px;color:#bbcbdf;margin:8px 0 24px}
 #walk small{font-size:14px}
@@ -54,6 +56,11 @@ body.walking #replay{display:none}
 </div>
 <div id="finding" class="row"><strong id="kind"></strong><code id="target"></code></div>
 <div class="row bottom"><small>Sample project · No files change on disk</small><div><button id="back">Back</button><button id="forward"></button></div></div>
+<div class="links">
+<a href="https://github.com/libi-dev/stagedrift">View on GitHub ↗</a>
+<a href="https://github.com/libi-dev/stagedrift/releases/latest/download/StageDrift-offline.zip">Download CLI</a>
+<a href="https://github.com/libi-dev/stagedrift/blob/main/docs/guide.md#git-hook-example">Set up a pre-commit hook</a>
+</div>
 </div>
 <button id="replay">← Back to walkthrough</button>
 <script>

@@ -1,0 +1,142 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>StageDrift · Check the imports Git will commit</title><meta property="og:title" content="StageDrift · Catch broken imports before Linux CI"><meta property="og:image" content="https://libi-dev.github.io/stagedrift/social-preview.png"><meta name="twitter:card" content="summary_large_image">
+<meta name="description" content="Catch missing imports and filename case mismatches before Linux CI fails. Check staged JavaScript and TypeScript against the Git index or HEAD.">
+<style>
+*{box-sizing:border-box}body{background:#101721;color:#ecf3ff;margin:0;font:15px/1.48 system-ui,sans-serif}
+main{width:min(1060px,92%);margin:auto}header,nav,section{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap}
+header{padding:28px 0 24px;border-bottom:1px solid #2e3a4b;color:#9fbbdc}
+header strong{display:flex;gap:10px;align-items:center;color:#f6f8fc;font-size:21px;letter-spacing:-.6px}
+svg{background:#9dedce;border-radius:8px;padding:6px}section{padding:32px 0}h1{font-size:clamp(24px,4vw,38px);letter-spacing:-1px;margin:0 0 6px}
+small,footer{font:14px/1.55 system-ui;color:#aabaCF}section div+div{display:flex;gap:25px}em{display:block;color:#9dedce;font:600 26px monospace}
+nav{gap:9px;justify-content:flex-start;margin-bottom:12px}input,select{max-width:100%;background:#172230;border:1px solid #35465d;color:inherit;font:inherit;padding:9px 14px;border-radius:7px}
+input{width:310px}input::placeholder{color:#adbad0}output{margin-left:auto;color:#aabacf}
+article{display:grid;grid-template-columns:165px 1fr;gap:10px;padding:21px 25px;background:#192432;border:1px solid #303e50;margin-top:9px;border-radius:10px;overflow-wrap:anywhere}
+article[hidden]{display:none}b{display:inline-block;padding:4px 10px;background:#462f36;font-size:13px;color:#ffb2ac;border-radius:6px}
+[data-kind=case] b{background:#453a2c;color:#ffcd82}[data-kind=ignored] b,[data-kind=local-only] b{background:#253957;color:#a8caff}
+article strong,code{font:600 15px/1.5 ui-monospace,Consolas,monospace}p{margin:5px 0}code{font-weight:400;color:#bbcff1}span{color:#9dedce;padding:0 8px}
+footer{padding:18px 0 35px} @media(max-width:640px){article{grid-template-columns:1fr;padding:16px}input{width:100%}section{padding:22px 0}}
+</style></head><body class="walking"><style>
+.walking main,body:not(.walking) #walk{display:none}
+#walk{margin:0 auto;padding:28px 0 32px;width:min(980px,92%)}
+#walk header{padding:0 0 20px}
+#walk .links{margin-top:24px;border-top:1px solid #2e3a4b;padding-top:16px;display:flex;flex-wrap:wrap;gap:12px 23px}
+#walk a{color:#9dedce;font-weight:600;font-size:14px;text-underline-offset:4px}
+#walk h1{font-size:clamp(29px,4vw,40px);letter-spacing:-1.4px;margin:22px 0 6px;line-height:1.2}
+#walk p{font-size:17px;color:#bbcbdf;margin:8px 0 24px}
+#walk small{font-size:14px}
+#walk .row{display:flex;align-items:center;gap:15px;flex-wrap:wrap;justify-content:space-between}
+#walk label{display:block;font-size:14px;letter-spacing:.5px;font-weight:600;color:#afc2d9;margin:0 0 10px}
+#walk .file{padding:18px 23px;background:#1b2838;border:1px solid #33465d;border-radius:12px}
+#walk .file div+div{border-top:1px solid #33465d;margin-top:15px;padding-top:15px}
+#walk code{color:#e5ecf6;font:17px/1.5 Consolas,monospace;overflow-wrap:anywhere}
+#walk .file code{font-size:clamp(15px,2vw,21px)}
+#walk mark{color:#ffd494;background:#4c382a;padding:2px 0;border-radius:4px}
+#walk mark.good,#walk #finding.ok{color:#a1f1d6;background:#153632}
+#walk #finding{padding:15px 21px;margin-top:12px;color:#ffdb9f;background:#352b26;border-radius:10px;overflow-wrap:anywhere}
+#walk #finding strong{font-size:16px}
+#walk #finding code{font-size:16px;color:inherit}
+#walk .row.bottom{margin-top:22px}
+#walk button,#replay{border:1px solid #415671;padding:10px 16px;background:#16212f;border-radius:8px;color:#def;font:600 15px system-ui;cursor:pointer}
+#walk button:hover,#replay:hover{border-color:#a1f1d6}
+#walk button#forward{background:#9dedce;border-color:#9dedce;color:#101721;margin-left:8px}
+#walk button:disabled{opacity:.5;cursor:default}
+#walk #counter{font:600 14px Consolas,monospace;padding:0;color:#9dedce}
+#replay{display:block;margin:16px auto 0}
+body.walking #replay{display:none}
+@media(max-width:680px){#walk .file{padding:15px}#walk .row{gap:8px}#walk button,#replay{font-size:14px;padding:9px 12px}}
+</style>
+<div id="walk">
+<header><strong><svg width="35" height="35" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5v14M5 13h7l6-7m-6 0h6v6" stroke="#142135" fill="none" stroke-width="2.5"/></svg>StageDrift</strong>
+<div class="row"><span id="counter"></span><button id="full">Full example report ↗</button></div></header>
+<div aria-live="polite"><h1 id="headline"></h1><p id="tip"></p></div>
+<div class="file">
+<div><label>Editor · src/App.tsx</label><code id="editor"></code></div>
+<div><label>Git index · next commit</label><code id="index"></code></div>
+</div>
+<div id="finding" class="row"><strong id="kind"></strong><code id="target"></code></div>
+<div class="row bottom"><small>Sample project · No files change on disk</small><div><button id="back">Back</button><button id="forward"></button></div></div>
+<div class="links">
+<a href="https://github.com/libi-dev/stagedrift">View on GitHub ↗</a>
+<a href="https://github.com/libi-dev/stagedrift/releases/latest/download/StageDrift-offline.zip">Download CLI</a>
+<a href="https://github.com/libi-dev/stagedrift/blob/main/docs/guide.md#git-hook-example">Set up a pre-commit hook</a>
+</div>
+</div>
+<button id="replay">← Back to walkthrough</button>
+<script>
+(()=>{
+  const scans=[{"editor":"import Nav from '@/ui/navbar';","index":"import Nav from '@/ui/navbar';","issue":{"file":"src/App.tsx","line":2,"column":17,"spec":"@/ui/navbar","kind":"case","target":"src/ui/Navbar.tsx"},"remaining":4},{"editor":"import Nav from '@/ui/Navbar';","index":"import Nav from '@/ui/navbar';","issue":{"file":"src/App.tsx","line":2,"column":17,"spec":"@/ui/navbar","kind":"case","target":"src/ui/Navbar.tsx"},"remaining":4},{"editor":"import Nav from '@/ui/Navbar';","index":"import Nav from '@/ui/Navbar';","remaining":3}];
+  const $=id=>document.getElementById(id);
+  const steps=[
+    ['One letter can break a Linux build.', 'Git tracks Navbar.tsx with a capital N. The staged import uses a lowercase n.', 'Fix in editor →'],
+    ['Saved in the editor. Still wrong in Git.', 'StageDrift checks the version going into your next commit. The import in the index still uses navbar.', 'Stage the fix →'],
+    ['Now the staged path matches.', 'The case warning for App.tsx is gone. The full report shows all four findings from the original example.', 'Start over ↺']
+  ];
+  function line(id,source) {
+    const value=source.match(/@\/ui\/\w+/)[0];
+    const [left,right]=source.split(value);
+    const mark=document.createElement('mark');
+    mark.textContent=value;
+    if (value.endsWith('Navbar')) mark.className='good';
+    $(id).replaceChildren(left,mark,right);
+  }
+  let n=0;
+  function render() {
+    const s=scans[n], [title,tip,action]=steps[n];
+    $('counter').textContent='DEMO   0'+(n+1)+' / 03';
+    $('headline').textContent=title; $('tip').textContent=tip;
+    $('forward').textContent=action; $('back').disabled=n===0;
+    line('editor',s.editor); line('index',s.index);
+    $('finding').classList.toggle('ok',!s.issue);
+    $('kind').textContent=s.issue ? 'Wrong case  ·  App.tsx, line '+s.issue.line : '✓  App.tsx imports pass';
+    $('target').textContent=s.issue ? 'Git tracks  '+s.issue.target : s.remaining+' other findings in the sample';
+  }
+  $('back').onclick=()=>{ if(n>0)n--; render(); };
+  $('forward').onclick=()=>{ n=(n+1)%3; render(); };
+  $('full').onclick=()=>{ document.body.classList.remove('walking'); $('replay').focus(); window.scrollTo(0,0); };
+  $('replay').onclick=()=>{ document.body.classList.add('walking'); $('forward').focus(); window.scrollTo(0,0); };
+  render();
+})();
+</script>
+<main>
+<header><strong><svg width="35" height="35" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5v14M5 13h7l6-7m-6 0h6v6" stroke="#142135" fill="none" stroke-width="2.5"/></svg>StageDrift</strong>Git snapshot / Example index</header>
+<section><div><h1>4 import findings</h1>
+<small>Local JS and TS imports checked against Git paths</small></div><div><small><em>6</em>Files read</small><small><em>8</em>Checked</small><small><em>1</em>Skipped</small></div></section>
+<nav><input type="search" id="q" aria-label="Search by path" placeholder="Search paths and imports"><select id="filter" aria-label="Finding type"><option value="">All findings</option><option value="case">Wrong case (1)</option><option value="missing">Missing target (1)</option><option value="ignored">Ignored file (1)</option><option value="local-only">Local only (1)</option></select><output id="count"></output></nav>
+<article data-kind="ignored"><div><b>Ignored file</b></div><div><strong>src/api/client.ts:1:19</strong><p><code>./localConfig</code> <span>→</span> <code>src/api/localConfig.ts</code></p><small>The local file matches an ignore rule. Check the build step and keep secrets out of Git.</small></div></article><article data-kind="missing"><div><b>Missing target</b></div><div><strong>src/api/fetch.ts:1:20</strong><p><code>./headers</code> <span>→</span> <code>src/api/headers</code></p><small>Check for a moved module, a stale import or an asset generated during the build.</small></div></article><article data-kind="case"><div><b>Wrong case</b></div><div><strong>src/App.tsx:2:17</strong><p><code>@/ui/navbar</code> <span>→</span> <code>src/ui/Navbar.tsx</code></p><small>Match the import to the spelling recorded in Git, including each directory.</small></div></article><article data-kind="local-only"><div><b>Local only</b></div><div><strong>src/pages/Home.tsx:3:18</strong><p><code>./brand.svg</code> <span>→</span> <code>src/pages/brand.svg</code></p><small>The file exists on disk but is absent from this snapshot. Check staged deletions and untracked files.</small></div></article><footer>Skipped counts include external and unsupported literal imports. </footer></main>
+<script>
+const q=document.querySelector('#q'), kind=document.querySelector('#filter'), nodes=document.querySelectorAll('article');
+function update(){
+ let count=0;
+ for(const node of nodes){
+  node.hidden=Boolean((kind.value && node.dataset.kind!==kind.value) || !node.innerText.toLowerCase().includes(q.value.toLowerCase()));
+  if(!node.hidden)count++;
+ }
+ document.querySelector('output').textContent=count+' of '+nodes.length+' shown';
+}
+q.oninput=kind.onchange=update;update();
+</script></body></html>
+<!--
+MIT License
+
+Copyright (c) 2026 StageDrift contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+-->

@@ -1,10 +1,12 @@
 # StageDrift
 
-**Catch broken JavaScript and TypeScript imports before they reach Linux CI.** StageDrift reads the files staged in Git, so it can catch a broken import even after you’ve fixed it in your editor.
+**Catch broken JavaScript and TypeScript imports before Linux CI does.** StageDrift checks the exact source staged in Git. It can catch an import you fixed in your editor but forgot to stage.
 
-[Interactive demo](docs/demo.html) · [Quick start](#quick-start) · [Sample report](docs/preview.png) · [Resolution rules](docs/guide.md) · [MIT](LICENSE)
+**[Try the interactive demo](https://libi-dev.github.io/stagedrift/)** · [Download the offline CLI](https://github.com/libi-dev/stagedrift/releases/latest/download/StageDrift-offline.zip) · [Quick start](#quick-start) · [Sample report](docs/preview.png)
 
-![StageDrift compares the editor and Git index. Saving Navbar fixes the editor. Staging the change clears the warning.](docs/demo.gif)
+[![StageDrift compares the editor and Git index. Saving Navbar fixes the editor. Staging the change clears the warning.](docs/demo.gif)](https://libi-dev.github.io/stagedrift/)
+
+[![Checks](https://github.com/libi-dev/stagedrift/actions/workflows/checks.yml/badge.svg)](https://github.com/libi-dev/stagedrift/actions/workflows/checks.yml) · [MIT license](LICENSE) · [Resolution rules](docs/guide.md) · [Pre-commit hook](docs/guide.md#git-hook-example)
 
 ## The bug in one letter
 
@@ -14,13 +16,17 @@ The file in Git is `src/ui/Navbar.tsx`. Your editor shows `@/ui/Navbar`. But the
 src/App.tsx:2:17   [case] @/ui/navbar → src/ui/Navbar.tsx
 ```
 
-Download [demo.html](docs/demo.html) and open it locally. Choose **Fix in editor**, then **Stage the fix**. The walkthrough uses precomputed results from the real analyzer and never opens your repository.
+In the [walkthrough](https://libi-dev.github.io/stagedrift/), choose **Fix in editor**, then **Stage the fix**. The warning clears only after the second click. Select **Full example report** to search all four findings. The demo uses precomputed results from the real analyzer and never opens your repository.
 
 ## Quick start
 
-You need **Node.js 20+** and **Git**. Run these commands from the extracted StageDrift folder. The offline bundle already includes TypeScript, so you can skip the install there.
+You need **Node.js 20+** and **Git**. For offline use, extract the [portable ZIP](https://github.com/libi-dev/stagedrift/releases/latest/download/StageDrift-offline.zip), open its `stagedrift` folder and run `node src/cli.cjs --demo`. The ZIP includes the TypeScript parser.
+
+To build from source, run
 
 ```sh
+git clone https://github.com/libi-dev/stagedrift.git
+cd stagedrift
 npm ci --ignore-scripts
 node src/cli.cjs --demo
 ```
@@ -37,6 +43,8 @@ node src/cli.cjs --head --json ../my-app
 # Write a searchable report to a new file
 node src/cli.cjs --report review.html ../my-app
 ```
+
+The default check scans the **whole index**. For example, if you stage the deletion of a module, StageDrift checks the imports in unchanged files that still depend on it.
 
 ## Read the findings
 
@@ -58,4 +66,6 @@ Run the default check before a commit, or use `--head` in a clean CI checkout. T
 
 ## Help improve resolution
 
-If a valid import is flagged, a tiny file tree, the import statement and the relevant alias rule make a useful reproduction. Please replace private names and credentials with examples. If StageDrift caught a bug for you, star the repository to keep it handy for your next project.
+[Report an unexpected finding](https://github.com/libi-dev/stagedrift/issues/new?template=resolution.md) with a tiny file tree, the import statement and any relevant alias rule. Use fictional paths. HTML and JSON reports include filenames and import specifiers.
+
+Developed with help from OpenAI Codex. StageDrift is [MIT licensed](LICENSE). The offline CLI includes TypeScript under its own license with the accompanying notices.
