@@ -68,4 +68,4 @@ Run the default check before a commit, or use `--head` in a clean CI checkout. T
 
 [Report an unexpected finding](https://github.com/libi-dev/stagedrift/issues/new?template=resolution.md) with a tiny file tree, the import statement and any relevant alias rule. Use fictional paths. HTML and JSON reports include filenames and import specifiers.
 
-Developed with help from OpenAI Codex. StageDrift is [MIT licensed](LICENSE). The offline CLI includes TypeScript under its own license with the accompanying notices.
+StageDrift is [MIT licensed](LICENSE). The offline CLI includes TypeScript under its own license with the accompanying notices.
